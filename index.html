@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>점자 OCR</title>
+<meta name="claude:search" content="점자를 입력하는 글상자와, 사진 속 점자를 읽어 글상자에 넣어 주는 팝업이 있는 도구. 버튼을 누르면 사진 첨부나 촬영을 고르고, 인식한 유니코드 점자를 확인하고 고친 뒤 완료를 누르면 글상자에 들어간다. 이미지는 브라우저 안에서만 처리된다. 점자블록 같은 노란 머리띠 아래 큰 글상자가 있고, 팝업도 같은 노랑과 검정으로 되어 있다. Braille OCR, optical braille recognition.">
+<link rel="stylesheet" href="main.css">
+<link rel="stylesheet" href="ocr.css">
+</head>
+<body>
+
+<!-- 메인 화면 -->
+<div id="page">
+	<header><div class="wrap"><h1>점자 입력</h1></div></header>
+	<main class="wrap">
+		<div class="row">
+			<label for="input">점자</label>
+			<button id="openOcr" class="main" type="button" aria-haspopup="dialog">사진에서 점자 읽기</button>
+		</div>
+		<textarea id="input" rows="10" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="직접 입력하거나 사진에서 읽어 넣으세요."></textarea>
+	</main>
+</div>
+
+<!-- OCR 팝업 (스타일: ocr.css, 모든 규칙이 .bocr 안에서만 적용됨) -->
+<div id="bocr-root" class="bocr" hidden>
+	<div id="bocr-box" class="bocr-box" role="dialog" aria-modal="true" aria-labelledby="bocr-title">
+		<div class="bocr-head">
+			<div id="bocr-title" class="bocr-title" role="heading" aria-level="2" tabindex="-1">사진에서 점자 읽기</div>
+			<button id="bocr-close" class="bocr-close" type="button" aria-label="닫기"><svg class="bocr-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+		</div>
+
+		<div class="bocr-body">
+			<!-- 1단계: 사진 고르기 -->
+			<div id="bocr-step1" class="bocr-step1">
+				<div class="bocr-drop">
+					<div class="bocr-droptxt">이미지를 끌어다 놓거나 Ctrl+V로 붙여넣으세요</div>
+					<div class="bocr-choose">
+						<div class="bocr-choice"><input class="bocr-file" type="file" id="bocr-file" accept="image/*"><label class="bocr-pick" for="bocr-file"><svg class="bocr-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 10h36v28H6zM6 32l11-11 9 9 5-5 11 10"/><circle cx="32" cy="18" r="3"/></svg>사진 첨부</label></div>
+						<div class="bocr-choice"><input class="bocr-file" type="file" id="bocr-cam" accept="image/*" capture="environment"><label class="bocr-pick" for="bocr-cam"><svg class="bocr-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 14h9l4-6h12l4 6h9v26H5z"/><circle cx="24" cy="26" r="8"/></svg>촬영하기</label></div>
+					</div>
+				</div>
+				<div id="bocr-pickMsg" class="bocr-alert" role="alert"></div>
+				<div class="bocr-quote">점자 부분이 크게 나오도록 정면에서 가까이 찍고, 빛은 옆에서 비스듬히 비추면 잘 읽힙니다. 이미지는 서버로 보내지 않고 이 기기에서만 처리합니다.</div>
+			</div>
+
+			<!-- 2단계: 인식 결과 확인 -->
+			<div id="bocr-step2" class="bocr-step2" hidden>
+				<div class="bocr-left">
+					<div id="bocr-view" class="bocr-view"><div id="bocr-inner" class="bocr-inner"><canvas id="bocr-pic" class="bocr-pic"></canvas><canvas id="bocr-ov" class="bocr-ov" aria-label="인식한 점자 셀이 표시된 사진. 셀을 누르면 선택됩니다."></canvas></div></div>
+					<div class="bocr-tools">
+						<button id="bocr-roi" class="bocr-btn" type="button" aria-pressed="false">영역 선택</button><button id="bocr-all" class="bocr-btn" type="button" hidden>전체 다시 읽기</button><button id="bocr-dot" class="bocr-btn" type="button" aria-pressed="false">점 직접 찍기</button><button id="bocr-rot" class="bocr-btn" type="button">90° 돌리기</button><button id="bocr-mark" class="bocr-btn" type="button" aria-pressed="true">인식 표시</button><div class="bocr-zoom"><button id="bocr-zo" class="bocr-btn" type="button" aria-label="축소">−</button><button id="bocr-zi" class="bocr-btn" type="button" aria-label="확대">+</button></div>
+					</div>
+				</div>
+				<div class="bocr-right">
+					<div id="bocr-out" class="bocr-out" tabindex="0" role="group" aria-label="인식한 점자. 좌우 화살표로 셀을 옮기고 숫자 1부터 8로 점을 켜고 끕니다."></div>
+					<div id="bocr-alts" class="bocr-alts" hidden></div>
+					<div id="bocr-ed" class="bocr-ed" hidden>
+						<div id="bocr-edt" class="bocr-h" role="heading" aria-level="3"></div>
+						<div class="bocr-edrow">
+							<div id="bocr-pad" class="bocr-pad" role="group" aria-label="점 켜고 끄기"></div>
+							<div class="bocr-info"><div id="bocr-edn" class="bocr-sub"></div><canvas id="bocr-crop" class="bocr-crop" width="240" height="320" aria-hidden="true"></canvas></div>
+						</div>
+						<div class="bocr-tools is-flush"><button id="bocr-bm" class="bocr-btn" type="button">앞 빈칸 빼기</button><button id="bocr-bp" class="bocr-btn" type="button">앞 빈칸 넣기</button><button id="bocr-add" class="bocr-btn" type="button">뒤에 셀 추가</button><button id="bocr-del" class="bocr-btn" type="button">셀 삭제</button><button id="bocr-turn" class="bocr-btn" type="button">이 줄 거꾸로 읽기</button></div>
+					</div>
+					<details class="bocr-more">
+						<summary class="bocr-h is-link">세부 설정</summary>
+						<div class="bocr-row"><label class="bocr-label" for="bocr-mode">인식 방식</label><select id="bocr-mode" class="bocr-select"><option value="auto">자동</option><option value="screen">스크린샷 (점자 폰트)</option><option value="photo">사진 (볼록한 점)</option></select></div>
+						<div class="bocr-row"><label class="bocr-label" for="bocr-dots">점 수</label><select id="bocr-dots" class="bocr-select"><option value="">자동</option><option value="6">6점</option><option value="8">8점</option></select></div>
+						<div class="bocr-row"><label class="bocr-label" for="bocr-space">빈칸</label><select id="bocr-space" class="bocr-select"><option value="b">점자 빈칸 (U+2800)</option><option value="s">일반 공백</option></select></div>
+						<div class="bocr-row"><label class="bocr-label" for="bocr-device">계산 장치</label><select id="bocr-device" class="bocr-select"><option value="auto">자동 (WebGPU 우선)</option><option value="webgpu">WebGPU</option><option value="wasm">WebAssembly</option><option value="js">JavaScript</option></select></div>
+						<div id="bocr-used" class="bocr-sub"></div>
+						<div class="bocr-sub">점 검출 모델 학습 자료: <a class="bocr-a" href="https://github.com/IlyaOvodov/AngelinaDataset">Angelina Braille Images Dataset</a> (CC BY 4.0)</div>
+					</details>
+				</div>
+			</div>
+		</div>
+
+		<div id="bocr-foot" class="bocr-foot" hidden>
+			<div id="bocr-stat" class="bocr-stat" role="status" aria-live="polite"></div>
+			<button id="bocr-undo" class="bocr-btn" type="button" disabled>되돌리기</button>
+			<button id="bocr-again" class="bocr-btn" type="button">다른 사진</button>
+			<button id="bocr-done" class="bocr-btn is-main" type="button" disabled>완료</button>
+		</div>
+	</div>
+</div>
+
+<script src="main.js"></script>
+<script>
+	function on(el, type, fn) { el.addEventListener(type, fn, false); }
+	/* ───────── 메인 화면 ───────── */
+	function main(id) { return document.getElementById(id); }
+	var box = main('input'), touched = false; // 글상자를 한 번이라도 썼으면 커서 자리에, 아니면 맨 끝에 넣는다
+	on(box, 'focus', function () { touched = true; });
+
+	function insert(text) {
+		var old = box.value, a = touched ? box.selectionStart : old.length, b = touched ? box.selectionEnd : old.length, ok = false, ev;
+		var phone = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+		if (!touched && old && !/\n$/.test(old)) { text = '\n' + text; }
+		if (!phone) { // 브라우저의 실행 취소(Ctrl+Z)가 되도록 먼저 입력 명령으로 넣어 본다
+			box.focus(); box.setSelectionRange(a, b);
+			try { ok = document.execCommand('insertText', false, text) && box.value !== old; } catch (x) { ok = false; }
+		}
+		if (!ok) { // 휴대폰에서는 자판이 튀어나오지 않게 초점 없이 바로 넣는다
+			box.value = old.slice(0, a) + text + old.slice(b);
+			box.setSelectionRange(a + text.length, a + text.length);
+			ev = document.createEvent('Event'); ev.initEvent('input', true, false); box.dispatchEvent(ev);
+			touched = true;
+		}
+	}
+	on(main('openOcr'), 'click', function () {
+		BrailleOCR.open(function (text) { insert(text); });
+	});
+</script>
+</body>
+</html>

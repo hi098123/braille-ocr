@@ -1,0 +1,111 @@
+/* 점자 OCR 팝업 스타일
+	- 모든 규칙은 부모 셀렉터 .bocr 아래의 클래스(bocr-*, is-*)로만 쓴다. body, h1, a, button 같은 태그 셀렉터는 쓰지 않는다
+	- 밝은/어두운 화면: 시스템 설정을 따르고, 문서 루트의 data-theme="light"|"dark" 가 있으면 그쪽을 따른다
+	- --bocr-fill, --bocr-roi 는 main.js 가 사진 위에 선택 셀과 영역을 그릴 때 쓰는 색 */
+@font-face{font-family:"bocr-dots";src:url(fonts/dots.woff2) format("woff2");unicode-range:U+2800-28FF}
+
+/* 색 */
+.bocr{color-scheme:light;--bg:#fff;--ink:#16140f;--soft:#f1efe9;--line:#cfcabd;--mute:#5d584c;--block:#ffc91f;--on:#16140f;--pick:#0b4fd8;--warn:#b3261e;--bocr-fill:rgba(255,201,31,.45);--bocr-roi:#ffc91f}
+@media (prefers-color-scheme:dark){.bocr{color-scheme:dark;--bg:#191816;--ink:#f3f0e8;--soft:#26241f;--line:#45413a;--mute:#b5afa1;--pick:#8db4ff;--warn:#ff9a8f}}
+:root[data-theme=light] .bocr{color-scheme:light;--bg:#fff;--ink:#16140f;--soft:#f1efe9;--line:#cfcabd;--mute:#5d584c;--pick:#0b4fd8;--warn:#b3261e}
+:root[data-theme=dark] .bocr{color-scheme:dark;--bg:#191816;--ink:#f3f0e8;--soft:#26241f;--line:#45413a;--mute:#b5afa1;--pick:#8db4ff;--warn:#ff9a8f}
+
+/* 틀 */
+.bocr{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;display:flex;align-items:center;justify-content:center;margin:0;padding:0;background:rgba(22,20,15,.6);color:var(--ink);font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:16px;font-weight:400;line-height:1.55;letter-spacing:normal;text-align:left;-webkit-text-size-adjust:100%}
+.bocr,.bocr *{box-sizing:border-box;word-break:keep-all}
+.bocr[hidden],.bocr [hidden]{display:none!important}
+.bocr :focus{outline:3px solid var(--pick);outline-offset:2px}
+.bocr :focus:not(:focus-visible){outline:none}
+.bocr .bocr-box{position:relative;display:flex;flex-direction:column;width:100%;max-width:520px;max-height:100%;background:var(--bg);border-radius:10px;overflow:hidden}
+.bocr .bocr-box.is-read{max-width:1180px;height:94%}
+.bocr .bocr-box.is-drop{outline:4px solid var(--pick);outline-offset:-4px}
+.bocr .bocr-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 20px;border-bottom:1.5px solid var(--line)}
+.bocr .bocr-title{margin:0;font-size:20px;font-weight:700;line-height:1.3;color:var(--ink)}
+.bocr .bocr-title:focus{outline:none}
+.bocr .bocr-close{flex:none;display:block;width:44px;height:44px;margin:0;padding:12px;border:0;border-radius:6px;background:transparent;color:var(--ink);cursor:pointer}
+.bocr .bocr-close:hover{background:var(--soft)}
+.bocr .bocr-close:focus{outline-offset:-3px}
+.bocr .bocr-x{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+.bocr .bocr-body{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.bocr .bocr-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;padding:8px 12px 12px;border-top:1.5px solid var(--line)}
+.bocr .bocr-stat{flex:1 1 200px;margin:4px 8px;font-weight:600}
+
+/* 버튼 */
+.bocr .bocr-btn{display:inline-block;width:auto;min-height:44px;margin:4px;padding:0 14px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;line-height:1.3;text-align:center;box-shadow:none;cursor:pointer}
+.bocr .bocr-btn:hover{background:var(--soft)}
+.bocr .bocr-btn[aria-pressed="true"],.bocr .bocr-btn[aria-pressed="true"]:hover{background:var(--ink);color:var(--bg)}
+.bocr .bocr-btn.is-main,.bocr .bocr-btn.is-main:hover{padding:0 20px;border-color:var(--block);background:var(--block);color:var(--on);font-weight:700}
+.bocr .bocr-btn:disabled,.bocr .bocr-btn:disabled:hover{opacity:.4;cursor:default}
+.bocr .bocr-btn.is-main:disabled{background:var(--block)}
+.bocr .bocr-tools{display:flex;flex-wrap:wrap;padding:8px}
+.bocr .bocr-tools.is-flush{margin:0 -4px;padding:8px 0 0}
+.bocr .bocr-zoom{flex:none;white-space:nowrap}
+.bocr .bocr-zoom .bocr-btn{width:44px;padding:0}
+
+/* 1단계: 사진 고르기 */
+.bocr .bocr-step1{padding:20px}
+.bocr .bocr-drop{display:flex;flex-direction:column}
+.bocr .bocr-droptxt{display:none;order:2;margin:12px 0 0;color:var(--mute)}
+.bocr .bocr-choose{display:flex;margin:0 -6px}
+.bocr .bocr-choice{position:relative;flex:1 1 0;min-width:0;margin:0 6px}
+.bocr .bocr-file{display:block;position:absolute;top:0;left:0;width:1px;height:1px;margin:0;padding:0;border:0;opacity:0;overflow:hidden}
+.bocr .bocr-pick{display:block;margin:0;padding:26px 8px 22px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:18px;font-weight:700;line-height:1.3;text-align:center;cursor:pointer}
+.bocr .bocr-pick:hover{background:var(--soft)}
+.bocr .bocr-choice:first-child .bocr-pick{border-color:var(--block);background:var(--block);color:var(--on)}
+.bocr .bocr-file:focus+.bocr-pick{outline:3px solid var(--pick);outline-offset:2px}
+.bocr .bocr-icon{display:block;width:52px;height:52px;margin:0 auto 8px;fill:none;stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.bocr .bocr-alert{margin:12px 0 0;color:var(--warn);font-weight:600}
+.bocr .bocr-alert:empty{display:none}
+.bocr .bocr-quote{margin:12px 0 0;color:var(--mute)}
+@media (hover:hover) and (pointer:fine){.bocr .bocr-droptxt{display:block}}
+
+/* 2단계: 사진 */
+.bocr .bocr-step2{display:flex}
+.bocr .bocr-left{position:-webkit-sticky;position:sticky;top:0;align-self:flex-start;flex:1 1 56%;min-width:0;border-right:1.5px solid var(--line)}
+.bocr .bocr-right{flex:1 1 44%;min-width:0;padding:16px}
+.bocr .bocr-view{position:relative;height:300px;overflow:auto;background:var(--soft);-webkit-overflow-scrolling:touch}
+.bocr .bocr-inner{position:relative;margin:0 auto}
+.bocr .bocr-pic,.bocr .bocr-ov{display:block;width:100%;height:100%;max-width:none}
+.bocr .bocr-ov{position:absolute;top:0;left:0;cursor:pointer}
+.bocr .bocr-inner.is-roi .bocr-ov{cursor:crosshair;touch-action:none}
+
+/* 2단계: 결과 */
+.bocr .bocr-out{min-height:120px;max-height:44vh;overflow:auto;padding:14px;border-radius:6px;background:var(--soft);color:var(--ink);white-space:pre;line-height:1.45;font-family:"bocr-dots","Apple Braille","Segoe UI Symbol",monospace}
+.bocr .bocr-cell{border-radius:3px;cursor:pointer}
+.bocr .bocr-cell.is-bad{color:var(--warn)}
+.bocr .bocr-cell.is-on{background:var(--block);color:var(--on)}
+.bocr .bocr-msg{white-space:normal;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:16px;line-height:1.6}
+.bocr .bocr-alts,.bocr .bocr-ed,.bocr .bocr-more{display:block;margin:16px 0 0;padding:14px 0 0;border-top:1.5px solid var(--line)}
+.bocr .bocr-h{margin:0 0 4px;color:var(--ink);font-size:17px;font-weight:700;line-height:1.3}
+.bocr .bocr-h.is-link{display:list-item;min-height:44px;margin:0;line-height:44px;font-weight:600;cursor:pointer}
+.bocr .bocr-sub{margin:2px 0 8px;color:var(--mute);font-size:15px}
+.bocr .bocr-altrow{display:flex;flex-wrap:wrap;margin:0 -4px}
+.bocr .bocr-btn.is-dots{padding:0 10px;font-family:"bocr-dots","Apple Braille","Segoe UI Symbol",monospace;font-size:24px;line-height:1}
+
+/* 셀 고치기 */
+.bocr .bocr-edrow{display:flex;margin-top:8px}
+.bocr .bocr-pad{flex:none;display:flex;flex-wrap:wrap;align-content:flex-start;width:124px;margin:0 16px 0 0}
+.bocr .bocr-key{display:block;width:56px;height:56px;margin:0 6px 6px 0;padding:0;border:1.5px solid var(--line);border-radius:50%;background:var(--bg);color:var(--mute);font-family:inherit;font-size:15px;font-weight:600;line-height:1;text-align:center;box-shadow:none;cursor:pointer}
+.bocr .bocr-key:hover{border-color:var(--ink)}
+.bocr .bocr-key[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.bocr .bocr-info{flex:1 1 130px;min-width:0}
+.bocr .bocr-crop{display:block;width:102px;height:136px;border-radius:6px;background:var(--soft)}
+
+/* 세부 설정 */
+.bocr .bocr-row{display:flex;flex-wrap:wrap;align-items:center;margin:0 0 8px}
+.bocr .bocr-label{flex:none;display:block;width:90px;margin:0;padding:0;color:var(--ink);font-size:16px;font-weight:600}
+.bocr .bocr-select{flex:1 1 180px;min-width:0;max-width:280px;min-height:44px;margin:0;padding:0 10px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.bocr .bocr-a{color:var(--pick)}
+
+/* 좁은 화면 */
+@media (max-width:820px){
+	.bocr .bocr-step2{display:block}
+	.bocr .bocr-left{position:static;border-right:0;border-bottom:1.5px solid var(--line)}
+	.bocr .bocr-box.is-read{height:100%;border-radius:0}
+	.bocr.is-sheet{align-items:flex-end}
+	.bocr .bocr-box.is-pick{max-width:none;border-radius:14px 14px 0 0}
+}
+@media (max-width:480px){
+	.bocr .bocr-stat{flex:1 1 100%}
+	.bocr .bocr-foot .bocr-btn{flex:1 1 0;padding:0 8px}
+}

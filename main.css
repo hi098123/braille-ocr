@@ -1,0 +1,31 @@
+/* 색 */
+:root{color-scheme:light;--bg:#fff;--ink:#16140f;--soft:#f1efe9;--line:#cfcabd;--mute:#5d584c;--block:#ffc91f;--on:#16140f;--pick:#0b4fd8;--warn:#b3261e}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#191816;--ink:#f3f0e8;--soft:#26241f;--line:#45413a;--mute:#b5afa1;--pick:#8db4ff;--warn:#ff9a8f}}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--ink:#16140f;--soft:#f1efe9;--line:#cfcabd;--mute:#5d584c;--pick:#0b4fd8;--warn:#b3261e}
+:root[data-theme=dark]{color-scheme:dark;--bg:#191816;--ink:#f3f0e8;--soft:#26241f;--line:#45413a;--mute:#b5afa1;--pick:#8db4ff;--warn:#ff9a8f}
+@font-face{font-family:JeomjaDots;src:url(fonts/dots.woff2) format("woff2");unicode-range:U+2800-28FF}
+
+/* 공통 */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;-webkit-text-size-adjust:100%}
+h1,p{margin:0}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--block);border-color:var(--block);color:var(--on);padding:0 20px;font-weight:700}
+:focus{outline:3px solid var(--pick);outline-offset:2px}
+:focus:not(:focus-visible){outline:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 메인 화면 */
+.wrap{max-width:960px;margin:0 auto;padding-left:20px;padding-right:20px}
+header{overflow:hidden;height:104px;background:var(--block);color:var(--on)}
+header h1{display:inline-block;position:relative;padding-right:20px;line-height:104px;font-size:36px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+/* 제목 오른쪽으로 이어지는 점자블록 무늬 */
+header h1::after{content:"";position:absolute;left:100%;top:0;width:3000px;height:104px;background-image:radial-gradient(circle at 50% 50%,#ffd95c 0,#ffd95c 24%,#f0b400 25%,#f0b400 33%,rgba(240,180,0,0) 35%),radial-gradient(circle at 58% 60%,#c48f00 0,#c48f00 34%,rgba(196,143,0,0) 38%);background-size:52px 52px}
+main{padding-top:24px;padding-bottom:40px}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+.row label{font-size:18px;font-weight:700;margin-right:12px}
+textarea{display:block;width:100%;height:calc(100vh - 270px);min-height:240px;resize:vertical;padding:16px;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);color:var(--ink);font:26px/1.5 JeomjaDots,"Apple Braille","Segoe UI Symbol",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+textarea::placeholder{font-size:16px;color:var(--mute);opacity:1}
+
+@media (max-width:820px){header h1{font-size:30px}}
+@media (max-width:480px){.row button{width:100%;margin-top:10px}}
